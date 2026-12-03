@@ -1,0 +1,35 @@
+name: Lean verification
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.0
+        with:
+          persist-credentials: false
+
+      - uses: leanprover/lean-action@fe408643ea7367d8c0404a8be3975bb145f5fb64 # v1.7.0
+        with:
+          auto-config: false
+          build: true
+          build-args: --wfail
+          use-mathlib-cache: false
+
+      - name: Replay the consensus proofs in a fresh Lean kernel
+        shell: bash
+        run: |
+          export_path="$RUNNER_TEMP/paxos-proofs.ndjson"
+          lake env leanexport Paxos -- \
+            Paxos.agreement Paxos.validity Paxos.learned_chosen \
+            Paxos.Execution.learned_agreement Paxos.conditional_termination > "$export_path"
+          lake env leanchecker --from-export "$export_path"

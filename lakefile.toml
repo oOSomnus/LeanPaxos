@@ -1,0 +1,6 @@
+name = "paxos"
+version = "0.1.0"
+defaultTargets = ["Paxos"]
+
+[[lean_lib]]
+name = "Paxos"
